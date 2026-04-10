@@ -196,154 +196,163 @@ function App(): JSX.Element {
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>3D Touch 압력 데이터 수집</Text>
-        <Text style={styles.caption}>iPhone 3D Touch 지원 기기 전용</Text>
+      {activeSessionId ? (
+        <View style={styles.measureScreen}>
+          <View style={styles.measureCard}>
+            <Text style={styles.title}>측정 중</Text>
+            <Text style={styles.caption}>
+              스크롤은 잠겨 있습니다. 측정 영역을 눌러주세요.
+            </Text>
 
-        <View style={styles.card}>
-          <Text style={styles.label}>세션 상태</Text>
-          <Text style={styles.sessionText}>
-            현재 세션: {currentSessionLabel}
-          </Text>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.label}>저장 폴더 선택</Text>
-          <View style={styles.createRow}>
-            <TextInput
-              value={newFolderName}
-              onChangeText={setNewFolderName}
-              style={[styles.input, styles.createInput]}
-              placeholder="예: subject_01"
-              placeholderTextColor="#9ca3af"
-              autoCapitalize="none"
+            <ForceTouchButton
+              sessionId={activeSessionId}
+              onSample={onSample}
+              disabled={false}
             />
-            <TouchableOpacity
-              style={styles.createButton}
-              onPress={createFolder}>
-              <Text style={styles.buttonText}>폴더 생성</Text>
+
+            <Text style={styles.metricText}>
+              현재 force: {formatNumber(currentForce)}
+            </Text>
+            <Text style={styles.metricText}>
+              최대 force: {formatNumber(peakForce)}
+            </Text>
+            {unsupportedMessage ? (
+              <Text style={styles.warning}>{unsupportedMessage}</Text>
+            ) : null}
+
+            <TouchableOpacity style={styles.fullButton} onPress={stopSession}>
+              <Text style={styles.buttonText}>입력 종료</Text>
             </TouchableOpacity>
           </View>
-          <Text style={styles.sessionText}>
-            현재 저장 폴더: {selectedFolder || '선택된 폴더 없음'}
-          </Text>
-          <View style={styles.folderWrap}>
-            {folders.map(folder => (
-              <TouchableOpacity
-                key={folder}
-                style={[
-                  styles.folderChip,
-                  selectedFolder === folder ? styles.folderChipSelected : null,
-                ]}
-                onPress={() => setSelectedFolder(folder)}>
-                <Text style={styles.folderChipText}>{folder}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
         </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled">
+          <Text style={styles.title}>3D Touch 압력 데이터 수집</Text>
+          <Text style={styles.caption}>iPhone 3D Touch 지원 기기 전용</Text>
 
-        <View style={styles.card}>
-          <ForceTouchButton
-            sessionId={activeSessionId ?? ''}
-            onSample={onSample}
-            disabled={!activeSessionId}
-          />
-          <Text style={styles.metricText}>
-            현재 force: {formatNumber(currentForce)}
-          </Text>
-          <Text style={styles.metricText}>
-            최대 force: {formatNumber(peakForce)}
-          </Text>
-          {unsupportedMessage ? (
-            <Text style={styles.warning}>{unsupportedMessage}</Text>
-          ) : null}
-        </View>
-
-        <View style={styles.row}>
-          <TouchableOpacity
-            style={[
-              styles.button,
-              activeSessionId ? styles.buttonDisabled : null,
-            ]}
-            disabled={Boolean(activeSessionId)}
-            onPress={startSession}>
-            <Text style={styles.buttonText}>세션 시작</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.button,
-              !activeSessionId ? styles.buttonDisabled : null,
-            ]}
-            disabled={!activeSessionId}
-            onPress={stopSession}>
-            <Text style={styles.buttonText}>세션 종료</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.label}>세션 요약</Text>
-          <Text style={styles.metricText}>
-            샘플 수: {summary ? summary.sampleCount : 0}
-          </Text>
-          <Text style={styles.metricText}>
-            평균 샘플 간격(ms):{' '}
-            {summary ? formatNumber(summary.avgIntervalMs) : '0.000'}
-          </Text>
-          <Text style={styles.metricText}>
-            Peak force: {summary ? formatNumber(summary.peakForce) : '0.000'}
-          </Text>
-          <Text style={styles.pathText}>
-            저장 경로: {lastSavedPath || '아직 저장된 파일 없음'}
-          </Text>
-          <TouchableOpacity
-            style={[
-              styles.fullButton,
-              !stagedSession || isSaving || !selectedFolder
-                ? styles.buttonDisabled
-                : null,
-            ]}
-            disabled={!stagedSession || isSaving || !selectedFolder}
-            onPress={saveStoppedSession}>
-            <Text style={styles.buttonText}>
-              {isSaving ? '저장 중...' : '종료된 세션 파일 저장'}
+          <View style={styles.card}>
+            <Text style={styles.label}>세션 상태</Text>
+            <Text style={styles.sessionText}>
+              현재 세션: {currentSessionLabel}
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.fullButton,
-              !lastSavedPath ? styles.buttonDisabled : null,
-            ]}
-            disabled={!lastSavedPath}
-            onPress={shareLastFile}>
-            <Text style={styles.buttonText}>마지막 파일 공유</Text>
-          </TouchableOpacity>
-        </View>
+          </View>
 
-        <View style={styles.card}>
-          <Text style={styles.label}>
-            저장된 파일 목록 ({selectedFolder || '-'} / {savedFiles.length})
-          </Text>
-          {savedFiles.length === 0 ? (
-            <Text style={styles.metricText}>저장된 CSV 파일이 없습니다.</Text>
-          ) : (
-            savedFiles.map(file => (
-              <View key={file.path} style={styles.fileRow}>
-                <View style={styles.fileMeta}>
-                  <Text style={styles.fileName}>{file.name}</Text>
-                  <Text style={styles.fileDetail}>
-                    {(file.size / 1024).toFixed(1)} KB
-                  </Text>
-                </View>
+          <View style={styles.card}>
+            <Text style={styles.label}>저장 폴더 선택</Text>
+            <View style={styles.createRow}>
+              <TextInput
+                value={newFolderName}
+                onChangeText={setNewFolderName}
+                style={[styles.input, styles.createInput]}
+                placeholder="예: subject_01"
+                placeholderTextColor="#9ca3af"
+                autoCapitalize="none"
+              />
+              <TouchableOpacity
+                style={styles.createButton}
+                onPress={createFolder}>
+                <Text style={styles.buttonText}>폴더 생성</Text>
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.sessionText}>
+              현재 저장 폴더: {selectedFolder || '선택된 폴더 없음'}
+            </Text>
+            <View style={styles.folderWrap}>
+              {folders.map(folder => (
                 <TouchableOpacity
-                  style={styles.deleteButton}
-                  onPress={() => deleteFile(file.path)}>
-                  <Text style={styles.deleteButtonText}>삭제</Text>
+                  key={folder}
+                  style={[
+                    styles.folderChip,
+                    selectedFolder === folder
+                      ? styles.folderChipSelected
+                      : null,
+                  ]}
+                  onPress={() => setSelectedFolder(folder)}>
+                  <Text style={styles.folderChipText}>{folder}</Text>
                 </TouchableOpacity>
-              </View>
-            ))
-          )}
-        </View>
-      </ScrollView>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.row}>
+            <TouchableOpacity
+              style={[
+                styles.button,
+                activeSessionId ? styles.buttonDisabled : null,
+              ]}
+              disabled={Boolean(activeSessionId)}
+              onPress={startSession}>
+              <Text style={styles.buttonText}>세션 시작</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.label}>세션 요약</Text>
+            <Text style={styles.metricText}>
+              샘플 수: {summary ? summary.sampleCount : 0}
+            </Text>
+            <Text style={styles.metricText}>
+              평균 샘플 간격(ms):{' '}
+              {summary ? formatNumber(summary.avgIntervalMs) : '0.000'}
+            </Text>
+            <Text style={styles.metricText}>
+              Peak force: {summary ? formatNumber(summary.peakForce) : '0.000'}
+            </Text>
+            <Text style={styles.pathText}>
+              저장 경로: {lastSavedPath || '아직 저장된 파일 없음'}
+            </Text>
+            <TouchableOpacity
+              style={[
+                styles.fullButton,
+                !stagedSession || isSaving || !selectedFolder
+                  ? styles.buttonDisabled
+                  : null,
+              ]}
+              disabled={!stagedSession || isSaving || !selectedFolder}
+              onPress={saveStoppedSession}>
+              <Text style={styles.buttonText}>
+                {isSaving ? '저장 중...' : '종료된 세션 파일 저장'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.fullButton,
+                !lastSavedPath ? styles.buttonDisabled : null,
+              ]}
+              disabled={!lastSavedPath}
+              onPress={shareLastFile}>
+              <Text style={styles.buttonText}>마지막 파일 공유</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.label}>
+              저장된 파일 목록 ({selectedFolder || '-'} / {savedFiles.length})
+            </Text>
+            {savedFiles.length === 0 ? (
+              <Text style={styles.metricText}>저장된 CSV 파일이 없습니다.</Text>
+            ) : (
+              savedFiles.map(file => (
+                <View key={file.path} style={styles.fileRow}>
+                  <View style={styles.fileMeta}>
+                    <Text style={styles.fileName}>{file.name}</Text>
+                    <Text style={styles.fileDetail}>
+                      {(file.size / 1024).toFixed(1)} KB
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.deleteButton}
+                    onPress={() => deleteFile(file.path)}>
+                    <Text style={styles.deleteButtonText}>삭제</Text>
+                  </TouchableOpacity>
+                </View>
+              ))
+            )}
+          </View>
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 }
@@ -355,6 +364,18 @@ const styles = StyleSheet.create({
   },
   container: {
     padding: 16,
+  },
+  measureScreen: {
+    flex: 1,
+    padding: 16,
+    justifyContent: 'center',
+  },
+  measureCard: {
+    backgroundColor: '#111827',
+    borderRadius: 12,
+    padding: 16,
+    borderColor: '#1f2937',
+    borderWidth: 1,
   },
   title: {
     color: '#f8fafc',
